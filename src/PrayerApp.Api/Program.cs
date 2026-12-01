@@ -161,8 +161,12 @@ if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi().AllowAnonymous();
 }
-
-app.UseHttpsRedirection();
+else
+{
+    // Local development runs on plain http (the "http" launch profile), where there is
+    // no https port to redirect to and the middleware only logs a warning.
+    app.UseHttpsRedirection();
+}
 app.UseCors();
 app.UseAuthentication();
 app.UseAuthorization();
