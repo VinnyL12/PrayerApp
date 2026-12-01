@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- Seventh Haven mark: seven steps, each 12% taller, the seventh in gold. -->
+  <g fill="#006039">
+    <rect x="1" y="17.82" width="3.6" height="13.18"/>
+    <rect x="5.3" y="16.24" width="3.6" height="14.76"/>
+    <rect x="9.6" y="14.47" width="3.6" height="16.53"/>
+    <rect x="13.9" y="12.49" width="3.6" height="18.51"/>
+    <rect x="18.2" y="10.27" width="3.6" height="20.73"/>
+    <rect x="22.5" y="7.78" width="3.6" height="23.22"/>
+  </g>
+  <rect x="26.8" y="5" width="3.6" height="26" fill="#f2da9e"/>
+</svg>

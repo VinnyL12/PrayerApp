@@ -1,7 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <rect width="32" height="32" rx="8" fill="#006039"/>
-  <g transform="translate(4 4)" fill="#ffffff">
-    <path d="M12 2c.6 3.2 4.5 5.6 4.5 10.1A4.5 4.5 0 0 1 12 16.6a4.5 4.5 0 0 1-4.5-4.5c0-2.2 1.2-3.6 2.3-4.9.3 1.5 1 2.4 2 2.9C11.2 7.6 11.3 4.6 12 2Z"/>
-    <rect x="10.75" y="17.5" width="2.5" height="4.5" rx="1.25"/>
+  <rect width="32" height="32" rx="7" fill="#102d23"/>
+  <g transform="translate(3.45 1.6) scale(0.8)">
+    <g fill="#4fb98a">
+      <rect x="1" y="17.82" width="3.6" height="13.18"/>
+      <rect x="5.3" y="16.24" width="3.6" height="14.76"/>
+      <rect x="9.6" y="14.47" width="3.6" height="16.53"/>
+      <rect x="13.9" y="12.49" width="3.6" height="18.51"/>
+      <rect x="18.2" y="10.27" width="3.6" height="20.73"/>
+      <rect x="22.5" y="7.78" width="3.6" height="23.22"/>
+    </g>
+    <rect x="26.8" y="5" width="3.6" height="26" fill="#f2da9e"/>
   </g>
 </svg>

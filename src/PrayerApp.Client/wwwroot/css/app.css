@@ -37,6 +37,10 @@
     /* Answered gold for use on the solid green: light enough to read on it, and the
        same in both themes for the same reason. */
     --answered-on-brand: #f2da9e;
+    /* Logo: six green steps and a gold seventh. Light mode darkens the gold so the top
+       step still stands out on the pale gray. */
+    --logo-step: #006039;
+    --logo-top: #a67c1c;
 
     /* Status */
     --urgent: #b4532a;
@@ -96,6 +100,8 @@
     --urgent-wash: #2a2125;
     --urgent-border: #4a3631;
     --answered: #e2c27a;
+    --logo-step: #4fb98a;
+    --logo-top: #f2da9e;
     --answered-soft: #352d1c;
     --error: #f3968b;
     --error-soft: #3a2220;
@@ -236,16 +242,14 @@ main:focus {
 }
 
 .brand-mark {
-    width: 32px;
-    height: 32px;
+    width: 30px;
+    height: 30px;
     flex: none;
-    display: grid;
-    place-items: center;
-    border-radius: 10px;
-    background: var(--primary);
-    color: var(--on-primary);
-    box-shadow: var(--shadow-sm);
+    display: block;
 }
+
+.brand-mark .step { fill: var(--logo-step); }
+.brand-mark .top { fill: var(--logo-top); }
 
 .nav {
     display: flex;
