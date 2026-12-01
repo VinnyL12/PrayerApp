@@ -125,6 +125,8 @@ isolation.
 
 ## Screenshots
 
+![A 16-second walkthrough: the landing staircase rises, Maria signs in, opens Health & Healing from her seven havens, and responds "Praying for you" to a post](docs/screenshots/demo.gif)
+
 ![A community page: the community and composer docked on the left, the ranked feed on the right](docs/screenshots/community.jpg)
 
 | Your seven havens | Communities |
