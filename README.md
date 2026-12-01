@@ -8,7 +8,7 @@ The name comes from its seven communities, the seven havens, with a nod to "seve
 The short form is 7Haven. (The code, projects and repository keep the working name
 `PrayerApp`.)
 
-![The home page: seven numbered pillars rising like a staircase, green for the communities you have joined and clear glass for the rest](docs/screenshots/home.jpg)
+![The Seventh Haven landing page in dark mode: "Seven havens. One for whatever you're carrying." beside seven numbered green pillars rising like a staircase](docs/screenshots/landing.jpg)
 
 **Stack:** ASP.NET Core 10 minimal APIs · Blazor WebAssembly · EF Core · SQL Server 2025 ·
 ASP.NET Core Identity + JWT · xUnit + Testcontainers · GitHub Actions
@@ -117,13 +117,15 @@ isolation.
 
 ![A community page: the community and composer docked on the left, the ranked feed on the right](docs/screenshots/community.jpg)
 
+| Your seven havens | Communities |
+|---|---|
+| ![The signed-in home page: seven numbered pillars, green for the communities you have joined and clear glass for the rest](docs/screenshots/home.jpg) | ![The Communities page: green cards with Join and Leave, and Gratitude & Answered Prayers as a full-width gold card](docs/screenshots/communities.jpg) |
+
 | Post with updates | Moderation queue |
 |---|---|
-| ![A post with its update timeline](docs/screenshots/post.jpg) | ![The admin moderation queue with report reasons](docs/screenshots/moderation.jpg) |
+| ![A post with its update timeline and response breakdown](docs/screenshots/post.jpg) | ![The admin moderation queue with report reasons](docs/screenshots/moderation.jpg) |
 
-| Profile | Phone |
-|---|---|
-| ![The profile screen with admin tools in the side menu](docs/screenshots/profile.jpg) | <img src="docs/screenshots/mobile.jpg" alt="The community feed on a phone" width="240"> |
+<p align="center"><img src="docs/screenshots/mobile.jpg" alt="The community feed on a phone, with the composer folded into a share bar" width="280"></p>
 
 ## Design notes
 
