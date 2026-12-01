@@ -34,6 +34,8 @@ ASP.NET Core Identity + JWT · xUnit + Testcontainers · GitHub Actions
   admin reviews it. Admins work a queue across every community and keep or hide posts.
 - **Two roles: user and admin.** Admins moderate and manage other admins from their
   profile. Owners set in configuration can never be removed, so the app can't lock itself out.
+- **Dark by default.** The app opens dark for everyone; a sun button in the header switches
+  to light, and the choice is remembered on that device.
 
 ## Engineering highlights
 
@@ -97,21 +99,29 @@ isolation.
 
 ## Interface
 
-- **Green on soft gray.** Brand green `#006039` on `#E8ECE9`, with a lightened green for
-  links and buttons in dark mode. Every color is a CSS custom property with a light and a
-  dark value, in one stylesheet:
-  [`app.css`](src/PrayerApp.Client/wwwroot/css/app.css).
+- **Dark by default.** Every visitor starts in dark mode, whatever their device prefers. The
+  sun/moon toggle stores a light choice in `localStorage`, and a tiny inline script applies it
+  before the first paint, so there's no flash of the wrong theme. Brand green `#006039` stays
+  the solid fill in both themes; links and buttons lighten to `#4fb98a` on dark.
+- **One stylesheet of tokens.** Every color is a CSS custom property with a light and a dark
+  value, in [`app.css`](src/PrayerApp.Client/wwwroot/css/app.css). Colors painted on solid
+  green (white text, the gold of the Gratitude card) get their own fixed tokens, because a
+  value that reads on gray can vanish on green.
+- **The staircase is the brand.** Seven steps, each 12% taller than the last, appear as the
+  logo, the home page and signed-out landing, the loading screen and, shrunk, the mark on
+  empty states and the 404 page. One CSS rule sets each step's height from its position
+  (`28% + i × 12%`); on a phone the staircase turns on its side. The loading screen needs no
+  JavaScript: a green row of pillars is clipped to Blazor's load percentage.
 - **Glass surfaces.** The header, the docked community panel and cards are translucent with
   a backdrop blur and a lit top edge, over fixed green glows so the blur has something to
   work on. Browsers without `backdrop-filter` fall back to solid surfaces.
-- **System fonts.** Text uses each device's own interface font, so there is nothing to
-  download and the app feels native.
-- **The seven-step home page.** One CSS rule sets each step's height from its position
-  (`28% + i × 12%`), and the greeting sits in the space the staircase leaves at the top
-  left. Signed-out visitors get the same layout as the landing page. On a phone the
-  staircase turns on its side: rows that widen with each step. The entrance animation is
-  skipped for people who ask their device to reduce motion.
-- **No component library.** Plain Razor components and hand-written CSS.
+- **An accessibility floor.** Text meets 4.5:1 contrast in both themes, measured through the
+  glass layers rather than eyeballed. Focus rings are opaque (6.4:1 light, 7.4:1 dark), every
+  page has an `h1` that focus moves to on navigation, there's a skip-to-content button, and
+  all motion stops for people who ask their device to reduce it.
+- **System fonts, no component library, no icon set.** Each device's own interface font,
+  plain Razor components and hand-written CSS. Solid buttons are kept for the one committing
+  action on a screen; repeated per-row actions are quiet outlines.
 
 ## Screenshots
 
@@ -160,7 +170,9 @@ same transaction that writes its notification. Nothing is lost to a restart; the
 drains whatever is left when it starts. The writer skips responses withdrawn before it ran
 and duplicate events, so processing the same event twice still produces one row.
 Withdrawing a response cancels its pending row first and touches the post's counter last,
-an order chosen so it can't deadlock with the processor (the race is covered by a test). Post updates take the
+an order chosen to avoid deadlocking with the processor. Under heavy concurrency SQL Server
+can still pick a victim, so the withdrawal reruns its whole transaction when it does (the
+race is covered by a test). Post updates take the
 other path, fan-out on write: the update and a notification for every current supporter are
 inserted in one transaction by a single `INSERT … SELECT`, one round trip whether three
 people responded or three thousand.
@@ -189,6 +201,24 @@ refusing anything but JPEG, PNG and WebP (SVG can carry script).
 **Privacy by construction.** Anonymous authors' names are removed inside the SQL projection,
 so they never leave the database for other viewers. Authors see response counts, never
 names. Reporter and admin identities are kept for accountability but never returned.
+
+## How it was built
+
+Built solo over evenings and weekends, starting in October 2026, as a way to learn C#,
+ASP.NET Core, EF Core and Blazor coming from JavaScript, TypeScript, React and Node.
+
+1. **Backend first.** The API, data model and the hard parts: the ranked feed with stable
+   cursors, rotating refresh tokens, race-safe counters, the transactional outbox,
+   moderation and roles, each with integration tests against a real SQL Server.
+2. **A product, not a prototype.** The working name became Seventh Haven, and the seven
+   communities became the brand: the staircase home page, glass surfaces over green glows,
+   and a frontend rebuilt page by page around it.
+3. **Polish and an audit.** Dark by default with a remembered toggle, branded empty states
+   and loading screen, quieter buttons, and an accessibility pass with measured contrast.
+4. **Showcase.** The seven-step logo, dark screenshots and this README.
+
+Visual decisions were made by mocking two or three options live in the browser and picking
+one, which is why there are no icons and why the seventh card is gold.
 
 ## Running locally
 
