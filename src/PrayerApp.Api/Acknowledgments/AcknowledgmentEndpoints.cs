@@ -205,52 +205,62 @@ public static class AcknowledgmentEndpoints
 
         // The mirror image of Acknowledge: row and counter change together or not at all.
         // Statement order matters here, because NotificationProcessor may be working on this
-        // very response at the same moment:
-        await using var transaction = await db.Database.BeginTransactionAsync(ct);
-
-        // 1. Cancel the pending "notify the author" event. If the processor has claimed it,
-        //    the DELETE waits for the processor to commit (its UPDLOCK); this transaction
-        //    holds nothing yet, so the processor never waits on us.
-        //    Find the row first, then delete it by primary key: that takes locks in the same
-        //    order the processor does (clustered key, then the secondary index). Deleting
-        //    straight through the (PostId, ActorUserId) index locks them in the opposite
-        //    order, and two statements locking two things in opposite orders can deadlock.
-        var pending = await db.NotificationOutbox
-            .Where(e => e.PostId == postId && e.ActorUserId == me && e.Type == NotificationType.PostAcknowledged)
-            .Select(e => e.Id)
-            .ToListAsync(ct);
-        if (pending.Count > 0)
+        // very response at the same moment (steps 1 to 4 below). Even so, under heavy
+        // concurrency SQL Server can still pick this transaction as a deadlock victim, so
+        // DeadlockRetry reruns the whole thing from a clean rollback when it does.
+        var outcome = await DeadlockRetry.RunAsync(db, async () =>
         {
-            await db.NotificationOutbox.Where(e => pending.Contains(e.Id)).ExecuteDeleteAsync(ct);
-        }
+            await using var transaction = await db.Database.BeginTransactionAsync(ct);
 
-        // 2. Delete the notification, which by now is either written or never will be.
-        var notificationsRemoved = await db.Notifications
-            .Where(n => n.PostId == postId && n.ActorUserId == me && n.Type == NotificationType.PostAcknowledged)
-            .ExecuteDeleteAsync(ct);
+            // 1. Cancel the pending "notify the author" event. If the processor has claimed it,
+            //    the DELETE waits for the processor to commit (its UPDLOCK); this transaction
+            //    holds nothing yet, so the processor never waits on us.
+            //    Find the row first, then delete it by primary key: that takes locks in the same
+            //    order the processor does (clustered key, then the secondary index). Deleting
+            //    straight through the (PostId, ActorUserId) index locks them in the opposite
+            //    order, and two statements locking two things in opposite orders can deadlock.
+            var pending = await db.NotificationOutbox
+                .Where(e => e.PostId == postId && e.ActorUserId == me && e.Type == NotificationType.PostAcknowledged)
+                .Select(e => e.Id)
+                .ToListAsync(ct);
+            if (pending.Count > 0)
+            {
+                await db.NotificationOutbox.Where(e => pending.Contains(e.Id)).ExecuteDeleteAsync(ct);
+            }
 
-        // 3. The DELETE's row count decides whether to decrement, not an earlier read. Two
-        //    simultaneous removes both run it; the second blocks on the first's row lock,
-        //    then finds nothing to delete, so the counter goes down exactly once.
-        var removed = await db.Acknowledgments
-            .Where(a => a.PostId == postId && a.UserId == me)
-            .ExecuteDeleteAsync(ct);
-        if (removed == 0)
+            // 2. Delete the notification, which by now is either written or never will be.
+            var notificationsRemoved = await db.Notifications
+                .Where(n => n.PostId == postId && n.ActorUserId == me && n.Type == NotificationType.PostAcknowledged)
+                .ExecuteDeleteAsync(ct);
+
+            // 3. The DELETE's row count decides whether to decrement, not an earlier read. Two
+            //    simultaneous removes both run it; the second blocks on the first's row lock,
+            //    then finds nothing to delete, so the counter goes down exactly once.
+            var removed = await db.Acknowledgments
+                .Where(a => a.PostId == postId && a.UserId == me)
+                .ExecuteDeleteAsync(ct);
+            if (removed == 0)
+            {
+                return (Removed: 0, NotificationsRemoved: 0);
+            }
+
+            // 4. The post row last. Every response and withdrawal on this post queues for its
+            //    lock, and the processor reads it to check the notification's foreign key. Taking
+            //    it last, then committing straight away, means nobody holding it ever waits on
+            //    the processor: no cycle, so no deadlock. (Taking it before step 2 deadlocked.)
+            await db.Posts
+                .Where(p => p.Id == postId)
+                .ExecuteUpdateAsync(s => s.SetProperty(p => p.AcknowledgmentCount, p => p.AcknowledgmentCount - 1), ct);
+
+            await transaction.CommitAsync(ct);
+            return (Removed: removed, NotificationsRemoved: notificationsRemoved);
+        }, ct);
+        if (outcome.Removed == 0)
         {
             return NotAcknowledged();
         }
 
-        // 4. The post row last. Every response and withdrawal on this post queues for its
-        //    lock, and the processor reads it to check the notification's foreign key. Taking
-        //    it last, then committing straight away, means nobody holding it ever waits on
-        //    the processor: no cycle, so no deadlock. (Taking it before step 2 deadlocked.)
-        await db.Posts
-            .Where(p => p.Id == postId)
-            .ExecuteUpdateAsync(s => s.SetProperty(p => p.AcknowledgmentCount, p => p.AcknowledgmentCount - 1), ct);
-
-        await transaction.CommitAsync(ct);
-
-        if (notificationsRemoved > 0)
+        if (outcome.NotificationsRemoved > 0)
         {
             await live.NotificationsChangedAsync(post.AuthorId, ct);
         }
